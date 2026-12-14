@@ -1,0 +1,12 @@
+{
+  "targetMinutes": 7,
+  "stages": [
+    { "stage": 1, "targetSeconds": 50 },
+    { "stage": 2, "targetSeconds": 60 },
+    { "stage": 3, "targetSeconds": 70 },
+    { "stage": 4, "targetSeconds": 50 },
+    { "stage": 5, "targetSeconds": 60 },
+    { "stage": 6, "targetSeconds": 60 },
+    { "stage": 7, "targetSeconds": 70 }
+  ]
+}

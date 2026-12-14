@@ -1,0 +1,17 @@
+# ── Visual Studio / .NET 빌드 결과 (빌드하면 다시 생깁니다) ──
+[Bb]in/
+[Oo]bj/
+.vs/
+*.user
+*.suo
+
+# ── 플레이 기록: 실행 폴더에 생기는 측정 파일 (필요한 줄만 docs 문서로 옮깁니다) ──
+playlog.csv
+
+# ── 제출물: 영상과 압축 파일은 저장소가 아니라 제출 폴더에 둡니다 ──
+*.mp4
+*.zip
+
+# ── 본인 프롬프트: prompts/my 폴더는 README.md만 올라갑니다 ──
+prompts/my/*
+!prompts/my/README.md
