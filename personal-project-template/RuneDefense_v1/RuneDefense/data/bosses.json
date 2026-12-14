@@ -1,0 +1,59 @@
+{
+    "EnemyKind": 3,
+    "TowerDamageMultiplier": 0.65,
+    "PlayerDamageMultiplier": 1,
+    "SlowSpeedMultiplier": 0.8,
+    "InitialDelay": 2,
+    "StopApproachDistance": 2.2,
+    "SiegeTriggerDistance": 4.5,
+    "SlamDetectionDistance": 8,
+    "InterruptSource": "Player",
+    "InterruptBothPatterns": true,
+    "Patterns": [
+        {
+            "Id": "siege",
+            "Target": "Core",
+            "TelegraphSeconds": 2.2,
+            "DamageTarget": "Core"
+        },
+        {
+            "Id": "slam",
+            "Target": "PlayerPositionAtStart",
+            "TelegraphSeconds": 1.1,
+            "DamageTarget": "PlayerWithinRadius",
+            "RespectsInvulnerability": true
+        }
+    ],
+    "Bosses": [
+        {
+            "Wave": 5,
+            "Name": "BOSS GUARDIAN",
+            "Damage": 26,
+            "InterruptThreshold": 45,
+            "Radius": 2.5,
+            "RecoverySeconds": 3,
+            "DisplayWidthTiles": 2,
+            "DisplayHeightTiles": 2
+        },
+        {
+            "Wave": 10,
+            "Name": "BOSS TITAN",
+            "Damage": 38,
+            "InterruptThreshold": 75,
+            "Radius": 2.5,
+            "RecoverySeconds": 3,
+            "DisplayWidthTiles": 2,
+            "DisplayHeightTiles": 2
+        },
+        {
+            "Wave": 15,
+            "Name": "BOSS OVERLORD",
+            "Damage": 52,
+            "InterruptThreshold": 110,
+            "Radius": 3.5,
+            "RecoverySeconds": 2.1,
+            "DisplayWidthTiles": 2,
+            "DisplayHeightTiles": 2
+        }
+    ]
+}

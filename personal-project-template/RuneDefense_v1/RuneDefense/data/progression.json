@@ -1,0 +1,35 @@
+{
+    "Currency": "Shards",
+    "MaxRank": 10,
+    "CostBase": 5,
+    "CostPerCurrentRank": 3,
+    "RunReward": {
+        "Minimum": 1,
+        "KillsDivisor": 8,
+        "PerCompletedPriorWave": 2,
+        "ClearBonus": 20,
+        "IntegerDivision": true
+    },
+    "Upgrades": [
+        {
+            "Id": "Power",
+            "Effect": "AddAttackDamage",
+            "PerRank": 4
+        },
+        {
+            "Id": "Vitality",
+            "Effect": "AddMaxHp",
+            "PerRank": 12
+        },
+        {
+            "Id": "Fortification",
+            "Effect": "AddCoreMaxHp",
+            "PerRank": 15
+        },
+        {
+            "Id": "Engineering",
+            "Effect": "AddTowerDamageMultiplier",
+            "PerRank": 0.07
+        }
+    ]
+}

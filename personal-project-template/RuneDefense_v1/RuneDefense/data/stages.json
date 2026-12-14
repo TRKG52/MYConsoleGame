@@ -6,45 +6,50 @@
             "TargetSeconds": 70,
             "BaseCount": 16,
             "CountStep": 3,
-            "SpawnInterval": 0.55,
+            "SpawnInterval": 0.48,
             "HpMultiplier": 1.1,
-            "SpecialEach": 2
+            "SpecialEach": 2,
+            "BossHpMultiplier": 1
         },
         {
             "Stage": 2,
             "TargetSeconds": 95,
             "BaseCount": 26,
             "CountStep": 3,
-            "SpawnInterval": 0.43,
-            "HpMultiplier": 1.18,
-            "SpecialEach": 3
+            "SpawnInterval": 0.38,
+            "HpMultiplier": 1.25,
+            "SpecialEach": 3,
+            "BossHpMultiplier": 1.45
         },
         {
             "Stage": 3,
             "TargetSeconds": 80,
             "BaseCount": 30,
             "CountStep": 3,
-            "SpawnInterval": 0.36,
-            "HpMultiplier": 1.12,
-            "SpecialEach": 3
+            "SpawnInterval": 0.32,
+            "HpMultiplier": 1.18,
+            "SpecialEach": 3,
+            "BossHpMultiplier": 1
         },
         {
             "Stage": 4,
             "TargetSeconds": 105,
             "BaseCount": 40,
             "CountStep": 3,
-            "SpawnInterval": 0.32,
-            "HpMultiplier": 1.28,
-            "SpecialEach": 4
+            "SpawnInterval": 0.28,
+            "HpMultiplier": 1.45,
+            "SpecialEach": 4,
+            "BossHpMultiplier": 1.65
         },
         {
             "Stage": 5,
             "TargetSeconds": 130,
             "BaseCount": 48,
             "CountStep": 3,
-            "SpawnInterval": 0.3,
-            "HpMultiplier": 1.38,
-            "SpecialEach": 5
+            "SpawnInterval": 0.25,
+            "HpMultiplier": 1.6,
+            "SpecialEach": 5,
+            "BossHpMultiplier": 1.9
         }
     ]
 }

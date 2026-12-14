@@ -1,0 +1,56 @@
+{
+    "TotalWaves": 15,
+    "WavesPerStage": 3,
+    "PrepareSeconds": 8,
+    "PrepareHeal": 8,
+    "AllowSkipPreparation": true,
+    "OrdinaryEnemyKinds": [
+        0,
+        1,
+        2
+    ],
+    "SpecialKindsByWave": [
+        {
+            "FromWave": 1,
+            "ToWave": 1,
+            "Kinds": []
+        },
+        {
+            "FromWave": 2,
+            "ToWave": 2,
+            "Kinds": [
+                4
+            ]
+        },
+        {
+            "FromWave": 3,
+            "ToWave": 3,
+            "Kinds": [
+                5
+            ]
+        },
+        {
+            "FromWave": 4,
+            "ToWave": 4,
+            "Kinds": [
+                6
+            ]
+        },
+        {
+            "FromWave": 5,
+            "ToWave": 15,
+            "Kinds": [
+                4,
+                5,
+                6
+            ]
+        }
+    ],
+    "BossWaves": [
+        5,
+        10,
+        15
+    ],
+    "BossSpawnsFirst": true,
+    "ShuffleNonBossEnemies": true
+}
