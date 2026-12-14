@@ -1,0 +1,12 @@
+{
+    "Waves": 15,
+    "CoreHp": 140,
+    "PlayerHp": 80,
+    "PlayerSpeed": 6.5,
+    "StartingGold": 65,
+    "TowerCost": 25,
+    "EnemyHp": 26,
+    "EnemySpeed": 1.9,
+    "AttackDamage": 23,
+    "MaxTowers": 12
+}
