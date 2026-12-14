@@ -19,7 +19,7 @@ static class Native
         [FieldOffset(10)] public ushort Key;
     }
 }
-enum GameAction { Left, Right, Up, Down, Confirm, Cancel, Attack, Build, Upgrade, Sell, Dash, Pause, One, Two, Three }
+enum GameAction { Left, Right, Up, Down, Confirm, Cancel, Attack, Build, Upgrade, Sell, Dash, Pause, One, Two, Three, Four, Skill }
 sealed class InputState
 {
     readonly Dictionary<GameAction,int[]> bindings = new();
@@ -32,7 +32,7 @@ sealed class InputState
         Bind(GameAction.Left, 65,37); Bind(GameAction.Right,68,39); Bind(GameAction.Up,87,38); Bind(GameAction.Down,83,40);
         Bind(GameAction.Confirm,13); Bind(GameAction.Cancel,27); Bind(GameAction.Attack,32); Bind(GameAction.Build,69);
         Bind(GameAction.Upgrade,82); Bind(GameAction.Sell,88); Bind(GameAction.Dash,16); Bind(GameAction.Pause,80);
-        Bind(GameAction.One,49); Bind(GameAction.Two,50); Bind(GameAction.Three,51);
+        Bind(GameAction.One,49); Bind(GameAction.Two,50); Bind(GameAction.Three,51); Bind(GameAction.Four,52); Bind(GameAction.Skill,81);
     }
     public void Bind(GameAction a, params int[] k) => bindings[a]=k;
     public void Update(float dt)

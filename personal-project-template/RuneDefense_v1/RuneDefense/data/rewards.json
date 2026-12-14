@@ -1,0 +1,58 @@
+{
+    "StartingGold": 65,
+    "WaveClearGoldBase": 12,
+    "WaveClearGoldPerWave": 2,
+    "WaveClearLevelGain": 1,
+    "ChoiceCount": 3,
+    "Runes": [
+        {
+            "Id": 0,
+            "Name": "Blade",
+            "Effect": "AddDamage",
+            "Value": 7
+        },
+        {
+            "Id": 1,
+            "Name": "Vitality",
+            "Effect": "AddMaxAndCurrentHp",
+            "Value": 25
+        },
+        {
+            "Id": 2,
+            "Name": "Haste",
+            "Effect": "MultiplyAttackCooldown",
+            "Value": 0.8,
+            "MinimumCooldown": 0.12
+        },
+        {
+            "Id": 3,
+            "Name": "Reach",
+            "Effect": "AddAttackRange",
+            "Value": 1
+        },
+        {
+            "Id": 4,
+            "Name": "Repair core",
+            "Effect": "HealCore",
+            "Value": 35
+        },
+        {
+            "Id": 5,
+            "Name": "Tower power",
+            "Effect": "MultiplyTowerDamage",
+            "Value": 1.15
+        },
+        {
+            "Id": 6,
+            "Name": "Gold",
+            "Effect": "AddGold",
+            "Value": 60
+        },
+        {
+            "Id": 7,
+            "Name": "Heal",
+            "Effect": "HealPlayer",
+            "Value": 50
+        }
+    ]
+}

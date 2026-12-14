@@ -1,0 +1,49 @@
+{
+    "MaxTowers": 10,
+    "GlobalDamageMultiplier": 0.82,
+    "DamageMultiplierPerLevel": 0.25,
+    "MaxLevel": 5,
+    "UpgradeCostPerCurrentLevel": 30,
+    "SellRefundDivisor": 2,
+    "InteractionRange": 2,
+    "MinimumCoreDistance": 1.5,
+    "MinimumOccupiedDistance": 1,
+    "Towers": [
+        {
+            "Id": 0,
+            "Name": "Arrow",
+            "Glyph": "T>",
+            "DamageSource": "Arrow",
+            "Cost": 25,
+            "BaseDamage": 13,
+            "Range": 7,
+            "Cooldown": 0.55
+        },
+        {
+            "Id": 1,
+            "Name": "Bomb",
+            "Glyph": "O*",
+            "DamageSource": "Bomb",
+            "Cost": 30,
+            "BaseDamage": 21,
+            "Range": 5,
+            "Cooldown": 1.15,
+            "SplashRadius": 2.3,
+            "SplashBoundaryInclusive": false
+        },
+        {
+            "Id": 2,
+            "Name": "Frost",
+            "Glyph": "F*",
+            "DamageSource": "Frost",
+            "Cost": 35,
+            "BaseDamage": 8,
+            "Range": 6,
+            "Cooldown": 0.85,
+            "SlowSeconds": 1.5,
+            "BossSlowSeconds": 0.5,
+            "SlowImmuneTargets": true,
+            "RunnerPriorityDistanceBonus": 3
+        }
+    ]
+}

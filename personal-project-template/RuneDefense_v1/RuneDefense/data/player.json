@@ -1,0 +1,10 @@
+{
+    "BaseHp": 80,
+    "MoveSpeed": 6.5,
+    "StartingOffset": [
+        0,
+        2
+    ],
+    "HitInvulnerabilitySeconds": 0.8,
+    "ContactKnockback": 1
+}

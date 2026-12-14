@@ -1,0 +1,119 @@
+{
+    "BaseHp": 26,
+    "HpPerWave": 5,
+    "BaseSpeed": 1.9,
+    "SpeedPerWave": 0.045,
+    "CoreAttackBaseDamage": 6,
+    "CoreAttackWaveDivisor": 3,
+    "ContactBaseDamage": 12,
+    "ContactWaveDivisor": 5,
+    "CoreAttackRange": 1.1,
+    "CoreAttackCooldown": 1.1,
+    "PlayerDetectionRange": 6,
+    "SlowSpeedMultiplier": 0.55,
+    "Enemies": [
+        {
+            "Id": 0,
+            "Name": "Normal",
+            "Glyph": "ee",
+            "HpMultiplier": 1,
+            "SpeedMultiplier": 1,
+            "AllowedDamageSources": [
+                "Arrow",
+                "Bomb",
+                "Frost",
+                "Player"
+            ],
+            "ChasesPlayer": false,
+            "GoldReward": 2,
+            "XpReward": 3
+        },
+        {
+            "Id": 1,
+            "Name": "Runner",
+            "Glyph": ">>",
+            "HpMultiplier": 1,
+            "SpeedMultiplier": 1.55,
+            "AllowedDamageSources": [
+                "Arrow",
+                "Bomb",
+                "Frost",
+                "Player"
+            ],
+            "ChasesPlayer": true,
+            "GoldReward": 2,
+            "XpReward": 3
+        },
+        {
+            "Id": 2,
+            "Name": "Armored",
+            "Glyph": "HH",
+            "HpMultiplier": 2,
+            "SpeedMultiplier": 0.65,
+            "AllowedDamageSources": [
+                "Arrow",
+                "Bomb",
+                "Frost",
+                "Player"
+            ],
+            "ChasesPlayer": false,
+            "GoldReward": 2,
+            "XpReward": 3
+        },
+        {
+            "Id": 3,
+            "Name": "Boss",
+            "Glyph": "BB",
+            "HpMultiplier": 8,
+            "SpeedMultiplier": 0.55,
+            "AllowedDamageSources": [
+                "Arrow",
+                "Bomb",
+                "Frost",
+                "Player"
+            ],
+            "ChasesPlayer": false,
+            "GoldReward": 35,
+            "XpReward": 20
+        },
+        {
+            "Id": 4,
+            "Name": "ArrowOnly",
+            "Glyph": "AR",
+            "HpMultiplier": 0.8,
+            "SpeedMultiplier": 1,
+            "AllowedDamageSources": [
+                "Arrow"
+            ],
+            "ChasesPlayer": false,
+            "GoldReward": 4,
+            "XpReward": 3
+        },
+        {
+            "Id": 5,
+            "Name": "BombOnly",
+            "Glyph": "BM",
+            "HpMultiplier": 0.8,
+            "SpeedMultiplier": 1,
+            "AllowedDamageSources": [
+                "Bomb"
+            ],
+            "ChasesPlayer": false,
+            "GoldReward": 4,
+            "XpReward": 3
+        },
+        {
+            "Id": 6,
+            "Name": "PlayerOnly",
+            "Glyph": "SP",
+            "HpMultiplier": 0.8,
+            "SpeedMultiplier": 0.8,
+            "AllowedDamageSources": [
+                "Player"
+            ],
+            "ChasesPlayer": true,
+            "GoldReward": 4,
+            "XpReward": 3
+        }
+    ]
+}

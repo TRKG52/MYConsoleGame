@@ -13,6 +13,11 @@ sealed class Balance
     public float EnemySpeed {get;set;}=1.9f;
     public int AttackDamage {get;set;}=18;
     public int MaxTowers { get; set; } = 12;
+    public int PrepareSeconds { get; set; } = 8;
+    public float TowerPower { get; set; } = .82f;
+    public float TowerLevelStep { get; set; } = .25f;
+    public int CoreHit { get; set; } = 6;
+    public int ContactHit { get; set; } = 12;
     public static Balance Load()
     {
         var value = JsonSerializer.Deserialize<Balance>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "balance.json")))
@@ -31,6 +36,7 @@ sealed class Enemy(Vector2 p,float hp,float speed,int kind)
     public float Hp=hp, MaxHp=hp, Speed=speed, Cooldown, Flash;
     public int Kind=kind;
     public float SlowTime;
+    public BossBrain? Boss;
 }
 sealed class Tower(Vector2 p,int type)
 {
@@ -77,6 +83,8 @@ sealed class Progress
     public int Power {get;set;}
     public int Vitality {get;set;}
     public int Best {get;set;}
+    public int Fortification {get;set;}
+    public int Engineering {get;set;}
     static string PathName=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"RuneDefense","progress.json");
     public static Progress Load(){try{return JsonSerializer.Deserialize<Progress>(File.ReadAllText(PathName))??new();}catch{return new();}}
     public void Save(){Directory.CreateDirectory(Path.GetDirectoryName(PathName)!);File.WriteAllText(PathName,JsonSerializer.Serialize(this,new JsonSerializerOptions{WriteIndented=true}));}
@@ -102,6 +110,8 @@ sealed class DefenseGame
     Scene scene=Scene.Title;
     Phase phase;
     int wave,gold,kills,level,xp,spawnLeft,selected,damage,maxHp,earned;
+    int maxCoreHp;
+    float skillCd;
     float hp,coreHp,attackCd,dashCd,invuln,spawnCd,prepare,elapsed,shownGold,resultTime,attackRange,towerBoost,attackDelay;
     bool paused,won;
     string message="";
@@ -113,10 +123,10 @@ sealed class DefenseGame
     void Start()
     {
         enemies.Clear();towers.Clear();juice.Reset();player=core+new Vector2(0,2);wave=1;gold=b.StartingGold;kills=0;level=1;xp=0;
-        maxHp=b.PlayerHp+progress.Vitality*10;hp=maxHp;coreHp=b.CoreHp;damage=b.AttackDamage+progress.Power*3;
-        attackCd=dashCd=invuln=elapsed=shownGold=resultTime=0;attackRange=3.5f;attackDelay=.45f;towerBoost=1;selected=0;paused=false;won=false;scene=Scene.Game;Array.Clear(stageTimes);runClock.Restart();stageStart=0;Prepare();
+        maxHp=b.PlayerHp+progress.Vitality*12;hp=maxHp;maxCoreHp=b.CoreHp+progress.Fortification*15;coreHp=maxCoreHp;damage=b.AttackDamage+progress.Power*4;skillCd=0;
+        attackCd=dashCd=invuln=elapsed=shownGold=resultTime=0;attackRange=3.5f;attackDelay=.45f;towerBoost=1+progress.Engineering*.07f;selected=0;paused=false;won=false;scene=Scene.Game;Array.Clear(stageTimes);runClock.Restart();stageStart=0;Prepare();
     }
-    void Prepare(){phase=Phase.Prepare;prepare=12;hp=Math.Min(maxHp,hp+12);Say("Build towers, then ENTER to start wave!");}
+    void Prepare(){phase=Phase.Prepare;prepare=b.PrepareSeconds;hp=Math.Min(maxHp,hp+8);Say("Build towers, then ENTER to start wave!");}
     void Fight()
     {
         phase=Phase.Fight;
@@ -127,12 +137,13 @@ sealed class DefenseGame
         foreach(int kind in special)
             for(int i=0;i<CurrentStage.SpecialEach;i++) spawnPlan.Add(kind);
         while(spawnPlan.Count<count) spawnPlan.Add(rng.Next(3));
-        if(wave%5==0) spawnPlan.Add(3);
+        // Boss enters first; ordinary enemies continue spawning during its fight.
         for(int i=spawnPlan.Count-1;i>0;i--)
         {
             int j=rng.Next(i+1);
             (spawnPlan[i],spawnPlan[j])=(spawnPlan[j],spawnPlan[i]);
         }
+        if(wave%5==0) spawnPlan.Insert(0,3);
         spawnLeft=spawnPlan.Count;
         spawnCd=0;
         Say(wave%5==0?"BOSS WAVE!": "ee/>>/HH: any | AR: arrow | BM: bomb | SP: slash");
@@ -143,7 +154,7 @@ sealed class DefenseGame
         switch(choices[i])
         {
             case 0:damage+=7;break;case 1:maxHp+=25;hp+=25;break;case 2:attackDelay=Math.Max(.12f,attackDelay*.8f);break;
-            case 3:attackRange+=1;break;case 4:coreHp=Math.Min(b.CoreHp,coreHp+35);break;case 5:towerBoost*=1.15f;break;
+            case 3:attackRange+=1;break;case 4:coreHp=Math.Min(maxCoreHp,coreHp+35);break;case 5:towerBoost*=1.15f;break;
             case 6:gold+=60;break;case 7:hp=Math.Min(maxHp,hp+50);break;
         }
         Say(upgrades[choices[i]]);if(wave%3==0)RecordStage();wave++;Prepare();
@@ -152,7 +163,7 @@ sealed class DefenseGame
     {
         RecordStage();
         runClock.Stop();
-        try { PlayLog.Append(runClock.Elapsed.TotalSeconds,stageTimes,wave,success); }
+        try { PlayLog.Append(runClock.Elapsed.TotalSeconds,stageTimes,wave,success,progress); }
         catch (Exception) { Say("Play log save failed"); }
         won=success;earned=Math.Max(1,kills/8+(wave-1)*2+(success?20:0));progress.Shards+=earned;progress.Best=Math.Max(progress.Best,success?b.Waves:wave-1);
         try{progress.Save();}catch(Exception){Say("Save failed");}scene=Scene.Result;resultTime=0;juice.Hit(1,.3f);juice.Burst(core,success?14:9,40);
@@ -164,8 +175,21 @@ sealed class DefenseGame
         if(scene==Scene.Shop)
         {
             if(input.WasPressed(GameAction.Cancel))scene=Scene.Title;
-            int choice=input.WasPressed(GameAction.One)?1:input.WasPressed(GameAction.Two)?2:0;
-            if(choice>0){int cost=5+3*(choice==1?progress.Power:progress.Vitality);if(progress.Shards>=cost){progress.Shards-=cost;if(choice==1)progress.Power++;else progress.Vitality++;try{progress.Save();}catch{Say("Save failed");}}else Say("Not enough shards");}return;
+            int choice=input.WasPressed(GameAction.One)?1:input.WasPressed(GameAction.Two)?2:input.WasPressed(GameAction.Three)?3:input.WasPressed(GameAction.Four)?4:0;
+            if(choice>0)
+            {
+                int rank=choice switch {1=>progress.Power,2=>progress.Vitality,3=>progress.Fortification,_=>progress.Engineering};
+                int cost=5+3*rank;
+                if(rank>=10) Say("Max permanent rank");
+                else if(progress.Shards>=cost)
+                {
+                    progress.Shards-=cost;
+                    switch(choice){case 1:progress.Power++;break;case 2:progress.Vitality++;break;case 3:progress.Fortification++;break;case 4:progress.Engineering++;break;}
+                    try{progress.Save();Say("Permanent upgrade purchased");}catch{Say("Save failed");}
+                }
+                else Say("Not enough shards");
+            }
+            return;
         }
         if(scene==Scene.Result){resultTime+=dt;if(resultTime>.6f&&input.WasPressed(GameAction.Confirm))Start();if(input.WasPressed(GameAction.Cancel))scene=Scene.Title;return;}
         shownGold=Juice.Approach(shownGold,gold,100*dt);
@@ -173,6 +197,7 @@ sealed class DefenseGame
         if(input.WasPressed(GameAction.Pause))paused=!paused;
         if(paused||juice.Stop>0)return;
         if(phase==Phase.Reward){if(input.WasPressed(GameAction.One))Pick(0);else if(input.WasPressed(GameAction.Two))Pick(1);else if(input.WasPressed(GameAction.Three))Pick(2);return;}
+        skillCd=Math.Max(0,skillCd-dt);
         attackCd=Math.Max(0,attackCd-dt);dashCd=Math.Max(0,dashCd-dt);invuln=Math.Max(0,invuln-dt);
         Vector2 move=input.MoveAxis();
         if(Physics.MoveAndCollide(map,ref player,move*b.PlayerSpeed*dt)&&move!=Vector2.Zero)juice.Hit(.08f);
@@ -184,7 +209,18 @@ sealed class DefenseGame
         if(input.WasPressed(GameAction.Attack)&&attackCd<=0)
         {
             attackCd=attackDelay;juice.Burst(player,15);juice.Hit(.15f);
-            foreach(var e in enemies.Where(e=>Vector2.Distance(e.Pos,player)<=attackRange)) { if(!Hurt(e,damage,DamageSource.Player))continue;Vector2 d=e.Pos-player;if(d.LengthSquared()>.001f)Physics.MoveAndCollide(map,ref e.Pos,Vector2.Normalize(d)*.6f); }
+            foreach(var e in enemies.Where(e=>Vector2.Distance(e.Pos,player)<=attackRange+(e.Boss!=null?.7f:0))) { if(!Hurt(e,damage,DamageSource.Player))continue;Vector2 d=e.Pos-player;if(e.Boss==null&&d.LengthSquared()>.001f)Physics.MoveAndCollide(map,ref e.Pos,Vector2.Normalize(d)*.6f); }
+        }
+        if(phase==Phase.Fight&&input.WasPressed(GameAction.Skill)&&skillCd<=0)
+        {
+            skillCd=12;
+            juice.Burst(player,13,28);juice.Hit(.35f);
+            foreach(var e in enemies.Where(e=>Vector2.Distance(e.Pos,player)<=5.5f))
+            {
+                Hurt(e,damage*2.2f,DamageSource.Player);
+                if(e.Kind!=3)e.SlowTime=Math.Max(e.SlowTime,1.5f);
+            }
+            Say("Rune burst! Player damage + slow");
         }
         if(phase==Phase.Prepare){prepare-=dt;if(prepare<=0||input.WasPressed(GameAction.Confirm))Fight();return;}
         spawnCd-=dt;
@@ -196,19 +232,24 @@ sealed class DefenseGame
             var target=enemies.Where(e=>e.Hp>0&&(t.Type==2||CanDamage(e,(DamageSource)t.Type))&&Vector2.Distance(e.Pos,t.Pos)<=range).OrderBy(e=>Vector2.Distance(e.Pos,core)-(t.Type==2&&e.Kind==1?3:0)).FirstOrDefault();
             if(target==null)continue;
             t.Cooldown=t.Type==0?.55f:t.Type==1?1.15f:.85f;
-            float power=(t.Type==0?13:t.Type==1?21:8)*(1+.32f*(t.Level-1))*towerBoost;
+            float power=(t.Type==0?13:t.Type==1?21:8)*(1+b.TowerLevelStep*(t.Level-1))*towerBoost*b.TowerPower;
             if(t.Type==1){foreach(var e in enemies.Where(e=>Vector2.Distance(e.Pos,target.Pos)<2.3f))Hurt(e,power,DamageSource.Bomb);}
-            else {Hurt(target,power,(DamageSource)t.Type);if(t.Type==2)target.SlowTime=1.5f;}
+            else {Hurt(target,power,(DamageSource)t.Type);if(t.Type==2)target.SlowTime=target.Boss!=null?.5f:1.5f;}
             juice.Burst(target.Pos,t.Type==0?14:t.Type==1?9:11,4);
         }
         foreach(var e in enemies)
         {
             if(e.Hp<=0)continue;e.Flash=Math.Max(0,e.Flash-dt);e.Cooldown-=dt;e.SlowTime=Math.Max(0,e.SlowTime-dt);
-            Vector2 target=e.Kind==1&&Vector2.Distance(e.Pos,player)<6?player:core;
+            if(e.Boss!=null)
+            {
+                UpdateBoss(e,dt);
+                continue;
+            }
+            Vector2 target=(e.Kind==1||e.Kind==6)&&Vector2.Distance(e.Pos,player)<6?player:core;
             Vector2 d=target-e.Pos;float dist=d.Length();
             if(dist>1.1f)Physics.MoveAndCollide(map,ref e.Pos,d/dist*e.Speed*(e.SlowTime>0?.55f:1f)*dt);
-            else if(e.Cooldown<=0&&target==core){coreHp-=e.Kind==3?13:4+wave/4;e.Cooldown=1.1f;juice.Hit(.5f,.065f);juice.Burst(core,9);}
-            if(invuln<=0&&new Aabb(player).Overlaps(new Aabb(e.Pos))){hp-=e.Kind==3?20:8;invuln=.8f;juice.Hit(.5f,.08f);juice.Burst(player,15);Vector2 push=player-e.Pos;if(push.LengthSquared()>.001f)Physics.MoveAndCollide(map,ref player,Vector2.Normalize(push));}
+            else if(e.Cooldown<=0&&target==core){coreHp-=b.CoreHit+wave/3;e.Cooldown=1.1f;juice.Hit(.5f,.065f);juice.Burst(core,9);}
+            if(invuln<=0&&new Aabb(player).Overlaps(new Aabb(e.Pos))){hp-=b.ContactHit+wave/5;invuln=.8f;juice.Hit(.5f,.08f);juice.Burst(player,15);Vector2 push=player-e.Pos;if(push.LengthSquared()>.001f)Physics.MoveAndCollide(map,ref player,Vector2.Normalize(push));}
         }
         foreach(var e in enemies.Where(e=>e.Hp<=0)){int loot=e.Kind==3?35:e.Kind>=4?4:2;gold+=loot;kills++;xp+=e.Kind==3?20:3;juice.Burst(e.Pos,14);juice.Float(e.Pos,$"+{loot}",14);juice.Hit(.08f);}
         enemies.RemoveAll(e=>e.Hp<=0);
@@ -231,6 +272,18 @@ sealed class DefenseGame
     bool Hurt(Enemy e,float amount,DamageSource source)
     {
         if(e.Hp<=0 || !CanDamage(e,source))return false;
+        if(e.Boss!=null)
+        {
+            amount*=source==DamageSource.Player?1f:.65f;
+            if(source==DamageSource.Player && e.Boss.Charging)
+            {
+                e.Boss.InterruptDamage+=amount;
+                if(e.Boss.InterruptDamage>=e.Boss.InterruptThreshold)
+                {
+                    e.Boss.Cancel();juice.Burst(e.Pos,11,20);Say("BOSS INTERRUPTED!");
+                }
+            }
+        }
         e.Hp-=amount;
         e.Flash=.1f;
         return true;
@@ -242,7 +295,67 @@ sealed class DefenseGame
         float health=(b.EnemyHp+wave*5)*CurrentStage.HpMultiplier*(kind==2?2:kind==3?8:kind>=4?.8f:1);
         float speed=(b.EnemySpeed+wave*.045f)*(kind==1?1.55f:kind==2?.65f:kind==3?.55f:kind==6?.8f:1);
         // Frost is a control tower: fast enemies are vulnerable to temporary slow.
-        enemies.Add(new(p,health,speed,kind));
+        var enemy=new Enemy(p,health,speed,kind);
+        if(kind==3)
+        {
+            enemy.Boss=new BossBrain(wave);
+            enemy.Hp=enemy.MaxHp=health*CurrentStage.BossHpMultiplier;
+            enemy.Pos=Vector2.Clamp(p,new(2.5f,2.5f),new(35.5f,16.5f));
+        }
+        enemies.Add(enemy);
+    }
+    void UpdateBoss(Enemy e,float dt)
+    {
+        var brain=e.Boss!;
+        if(brain.Charging)
+        {
+            brain.Timer-=dt;
+            if(brain.Timer>0)return;
+            if(brain.CoreAttack)
+            {
+                coreHp-=brain.Damage;
+                juice.Burst(core,9,25);
+                Say("Boss siege hit the core!");
+            }
+            else if(Vector2.Distance(player,brain.Target)<=brain.Radius&&invuln<=0)
+            {
+                hp-=brain.Damage;invuln=.8f;juice.Burst(player,9,20);Say("Boss slam hit!");
+            }
+            juice.Hit(.65f,.08f);brain.Cancel();return;
+        }
+        brain.Timer-=dt;
+        Vector2 d=core-e.Pos;
+        float dist=d.Length();
+        if(dist>2.2f)
+        {
+            Vector2 next=e.Pos+d/dist*e.Speed*(e.SlowTime>0?.8f:1f)*dt;
+            e.Pos=Vector2.Clamp(next,new(2.5f,2.5f),new(35.5f,16.5f));
+        }
+        if(brain.Timer<=0)
+        {
+            bool siege=dist<=4.5f;
+            if(!siege&&Vector2.Distance(e.Pos,player)>8)return;
+            brain.Begin(siege, siege?core:player);
+            Say(siege?"BOSS SIEGE: interrupt with SPACE / Q!":"BOSS SLAM: dodge the marked area!");
+        }
+    }
+    void DrawBoss(Terminal t,Enemy e)
+    {
+        var brain=e.Boss!;
+        if(brain.Charging)
+        {
+            for(int y=-4;y<=4;y++)for(int x=-4;x<=4;x++)
+            {
+                Vector2 offset=new(x,y);
+                if(offset.Length()<=brain.Radius&&offset.Length()>=brain.Radius-1)
+                    camera.DrawTile(t,brain.Target+offset,"..",9);
+            }
+        }
+        int color=e.Flash>0?15:brain.Charging?9:13;
+        camera.DrawTile(t,e.Pos+new Vector2(-1,-1),"/B",color,5);
+        camera.DrawTile(t,e.Pos+new Vector2(0,-1),"B\\",color,5);
+        camera.DrawTile(t,e.Pos+new Vector2(-1,0),"[B",color,5);
+        camera.DrawTile(t,e.Pos,"]!",color,5);
     }
     void Build()
     {
@@ -272,23 +385,40 @@ sealed class DefenseGame
         t.Clear();
         if(scene==Scene.Title||scene==Scene.Shop)
         {
-            Center(t,4,"R U N E   D E F E N S E",14);Center(t,6,"ROGUELIKE / DEFENSE / RPG",11);
+            Center(t,4,"R U N E   D E F E N S E   v3",14);Center(t,6,"ROGUELIKE / DEFENSE / RPG",11);
             if(scene==Scene.Title){Center(t,10,"[ENTER] New expedition",15);Center(t,12,"[1] Permanent upgrades",14);Center(t,14,"[ESC] Quit");Center(t,18,$"Soul shards: {progress.Shards}   Best wave: {progress.Best}/{b.Waves}",11);}
-            else{Center(t,9,$"Soul shards: {progress.Shards}",14);Center(t,12,$"[1] Power Lv.{progress.Power}  +3 damage   Cost {5+3*progress.Power}");Center(t,14,$"[2] Vitality Lv.{progress.Vitality}  +10 HP   Cost {5+3*progress.Vitality}");Center(t,17,"[ESC] Back");if(messageTime>0)Center(t,20,message,11);}return;
+            else
+            {
+                Center(t,9,$"Soul shards: {progress.Shards}",14);
+                Center(t,11,$"[1] Power Lv.{progress.Power} +4 ATK | Cost {5+3*progress.Power}");
+                Center(t,13,$"[2] Vitality Lv.{progress.Vitality} +12 HP | Cost {5+3*progress.Vitality}");
+                Center(t,15,$"[3] Fortify Lv.{progress.Fortification} +15 core HP | Cost {5+3*progress.Fortification}");
+                Center(t,17,$"[4] Engineer Lv.{progress.Engineering} +7% tower ATK | Cost {5+3*progress.Engineering}");
+                Center(t,19,"[ESC] Back | maximum rank 10");if(messageTime>0)Center(t,21,message,11);
+            }return;
         }
         camera.SnapTo(map,t);
         for(int y=0;y<map.Height;y++)for(int x=0;x<map.Width;x++)camera.DrawTile(t,new(x,y),"  ",7,map.Wall(x,y)?8:(x+y)%2==0?0:0);
         camera.DrawTile(t,core,"[]",14,4);
         foreach(var tower in towers){camera.DrawTile(t,tower.Pos,tower.Type==0?"T>":tower.Type==1?"O*":"F*",tower.Type==0?14:tower.Type==1?9:11);}
-        foreach(var e in enemies)camera.DrawTile(t,e.Pos,e.Kind switch{0=>"ee",1=>">>",2=>"HH",3=>"BB",4=>"AR",5=>"BM",_=>"SP"},e.Flash>0?15:e.Kind==3?13:e.Kind==4?14:e.Kind==5?12:e.Kind==6?11:e.Kind==2?12:9);
+        foreach(var e in enemies.Where(e=>e.Boss==null))camera.DrawTile(t,e.Pos,e.Kind switch{0=>"ee",1=>">>",2=>"HH",3=>"BB",4=>"AR",5=>"BM",_=>"SP"},e.Flash>0?15:e.Kind==3?13:e.Kind==4?14:e.Kind==5?12:e.Kind==6?11:e.Kind==2?12:9);
+        foreach(var e in enemies.Where(e=>e.Boss!=null))DrawBoss(t,e);
         if(invuln<=0||(int)(elapsed*15)%2==0)camera.DrawTile(t,player,"@@",15,2);
         juice.Draw(t,camera);
         t.Text(1,0,$"RUNE DEFENSE   WAVE {wave}/{b.Waves}   LV {level}   XP {xp}   GOLD {(int)shownGold}   KILLS {kills}",14);
-        t.Text(1,1,$"HP {Math.Max(0,(int)hp)}/{maxHp}  CORE {Math.Max(0,(int)coreHp)}/{b.CoreHp}  ATK {damage}  DASH {dashCd:0.0}s",hp<maxHp*.25f&&(int)(elapsed*4)%2==0?9:15);
+        t.Text(1,1,$"HP {Math.Max(0,(int)hp)}/{maxHp}  CORE {Math.Max(0,(int)coreHp)}/{maxCoreHp} ATK {damage} Q {skillCd:0.0}s",hp<maxHp*.25f&&(int)(elapsed*4)%2==0?9:15);
         t.Text(1,2,phase==Phase.Prepare?$"PREPARE {prepare:0}s  | ENTER: start":phase==Phase.Fight?$"FIGHT | remaining {spawnLeft+enemies.Count}":"WAVE CLEARED",11);
+        var boss=enemies.FirstOrDefault(e=>e.Boss!=null);
+        if(boss!=null)
+        {
+            var brain=boss.Boss!;
+            int fill=Math.Clamp((int)Math.Ceiling(20*boss.Hp/boss.MaxHp),0,20);
+            string bar=new string('#',fill)+new string('-',20-fill);
+            t.Text(1,2,$"{brain.Name} [{bar}] {(int)Math.Max(0,boss.Hp)}/{(int)boss.MaxHp} {(brain.Charging?(brain.CoreAttack?"SIEGE":"SLAM"):"READY")}",brain.Charging?9:13);
+        }
         t.Text(1,t.Height-4,$"[1] Arrow {b.TowerCost}  [2] Bomb {b.TowerCost+5}  [3] Frost {b.TowerCost+10}  SEL {selected+1}  T {towers.Count}/{b.MaxTowers}",14);
-        t.Text(1,t.Height-3,"WASD move | SPACE slash | SHIFT dash | E build | R upgrade | X sell | P pause",7);
-        t.Text(1,t.Height-2,messageTime>0?message:"AR arrow only | BM bomb only | SP slash only | >> frost slow",11);
+        t.Text(1,t.Height-3,"WASD move | SPACE slash | Q burst | SHIFT dash | E build | R up | X sell | P",7);
+        t.Text(1,t.Height-2,messageTime>0?message:"AR arrow only | BM bomb only | SP player only | Q burst",11);
         if(phase==Phase.Reward&&scene==Scene.Game)Overlay(t,"CHOOSE A RUNE",choices.Select((v,i)=>$"[{i+1}] {upgrades[v]}").ToArray());
         if(paused&&scene==Scene.Game)Overlay(t,"PAUSED",["P: resume"]);
         if(scene==Scene.Result)Overlay(t,won?"VICTORY":"DEFEAT",[$"Wave {wave} | Kills {kills} | Shards +{earned}",$"Time {TimeSpan.FromSeconds(runClock.Elapsed.TotalSeconds):mm\\:ss}",resultTime>.6f?"ENTER: retry | ESC: title":"..."]);

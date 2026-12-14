@@ -1,0 +1,43 @@
+{
+    "Skills": [
+        {
+            "Id": "slash",
+            "DamageSource": "Player",
+            "BaseDamage": 23,
+            "DamageMultiplier": 1,
+            "Range": 3.5,
+            "Cooldown": 0.45,
+            "MinimumCooldown": 0.12,
+            "BossRangeBonus": 0.7,
+            "Knockback": 0.6,
+            "KnockbackBoss": false,
+            "AllowedPhases": [
+                "Prepare",
+                "Fight"
+            ]
+        },
+        {
+            "Id": "rune_burst",
+            "DamageSource": "Player",
+            "DamageMultiplier": 2.2,
+            "Range": 5.5,
+            "Cooldown": 12,
+            "SlowSeconds": 1.5,
+            "SlowBoss": false,
+            "AllowedPhases": [
+                "Fight"
+            ]
+        },
+        {
+            "Id": "dash",
+            "Distance": 3,
+            "Cooldown": 2,
+            "InvulnerabilitySeconds": 0.3,
+            "RequiresMovement": true,
+            "AllowedPhases": [
+                "Prepare",
+                "Fight"
+            ]
+        }
+    ]
+}
