@@ -1,245 +1,198 @@
-# Rune Defense — 개인 프로젝트 설계 문서 (v3)
+# Rune Defense V3 — 게임 설계 포트폴리오
 
-| 항목 | 내용 |
-| --- | --- |
-| 게임 제목 | Rune Defense |
-| 제작자 | 성은호 |
-| 장르 | 로그라이크 디펜스 RPG |
-| 개발 환경 | Visual Studio 2026 · .NET 9.0 · C# 13 콘솔 앱 (Windows) |
-| 저장소 주소 | https://github.com/TRKG52/MYConsoleGame |
-| 작성 날짜 | 2026-12-14 |
+성은호 · 로그라이크 디펜스 RPG · C# 13 / .NET 9.0 / Windows Console
 
-> **한 줄 소개:** 타워를 설치하고 몬스터를 직접 처치하며 랜덤 강화로 성장하여 중앙 룬을 15웨이브 동안 방어하는 게임이다.
+타워를 설치하고 적을 직접 처치하며 랜덤 룬으로 성장해 중앙 룬을 15웨이브 동안 방어한다. 마지막 웨이브에서 적을 모두 처치하고 플레이어·룬이 살아 있으면 승리한다. 둘 중 하나의 체력이 0 이하가 되면 패배한다.
 
-### 조작법
+|조작|동작|
+|---|---|
+|WASD / 방향키|이동|
+|SPACE / Q|범위 공격 / 룬 폭발|
+|SHIFT|이동 방향 대시|
+|1 / 2 / 3|타워 종류 또는 룬 선택|
+|E / R / X|타워 설치 / 강화 / 판매|
+|Enter / P / ESC|시작·준비 종료·재시작 / 일시정지 / 타이틀 복귀|
+|상점 1 / 2 / 3 / 4|공격력 / 체력 / 룬 내구도 / 타워 피해 영구 강화|
 
-| 키 | 하는 일 |
-| --- | --- |
-| WASD / 방향키 | 이동 |
-| SPACE | 주변 적 범위 공격 |
-| Q | 룬 폭발: 주변 적 피해 및 감속 |
-| X | 가까운 타워 판매 |
-| SHIFT | 이동 방향으로 대시 |
-| 1 / 2 / 3 | 타워 종류 선택 또는 웨이브 보상 선택 |
-| E | 현재 위치에 타워 설치 |
-| R | 가까운 타워 강화 |
-| Enter | 게임 시작, 준비 단계 종료, 결과 화면에서 재시작 |
-| P | 일시 정지 / 재개 |
-| ESC | 타이틀 복귀 또는 타이틀에서 종료 |
+초기 JSON은 골드 65, 플레이어 HP 80, 룬 HP 115, 공격력 23이다. 강화에 따라 달라진다. AR은 화살, BM은 폭탄, SP는 Player 계열 피해만 받는다. Q도 Player 피해이므로 SP에 적용된다. 타워 설치 비용은 25/30/35이며 최대 10개다. 가까운 2타일 내 타워를 최대 5레벨까지 강화하고, 판매 시 설치·강화 투자액의 절반을 정수 나눗셈으로 돌려받는다.
 
----
+Q는 공격력 2.2배, 범위 5.5, 쿨타임 12초이며 일반 적에 1.5초 감속을 건다. 피해 면역 적도 감속은 적용될 수 있다. 영구 강화는 레벨당 공격력 +4, 체력 +12, 룬 HP +15, 타워 피해 기본 배율 +0.07이다. 각 최대 레벨은 10, 비용은 5+3×현재 레벨이다.
 
-## 1. 게임 화면
+영구 진행은 progress.json에 저장하고 결과는 playlog-v3.csv에 남긴다. 별도 장비 인벤토리는 없으며 XP는 누적 표시, 레벨은 중간 웨이브 보상에서 증가한다.
 
-### 1-1. 화면
 
-![게임 화면](images/game-screen.png)
 
-*그림 1. v3 보스 전투 화면 구성 예시 · 소스코드의 글리프와 HUD를 바탕으로 재구성한 이미지이며 직접 실행 캡처는 아님. 제출 전 실제 캡처로 교체 예정.*
+## 반복 도전을 위한 영구 성장
 
-### 1-2. 화면 요소
+학원 요구 5~10분, 초기 기준 8분이며 강제 종료 시간은 아니다. 패배 재화로 네 능력치를 올려 생존 구간을 넓히고, 성장·숙련 후 같은 지점까지의 시간을 줄일 수 있도록 설계했다. 클리어 후 자발적 기록 단축을 목표로 삼을 수 있지만 전용 타임어택 모드는 없다. 최신 결과와 시간 정의는 [플레이 타임 설계](2-playtime-data.md)에 정리했다.
 
-| 화면 요소 (글자 · 색) | 하는 일 | 바뀌는 값 (상태) | 맡는 클래스 |
-| --- | --- | --- | --- |
-| `@@` 흰색 / 초록 배경 | 플레이어 이동 및 공격 | player, hp, maxHp, attackCd, dashCd, skillCd | DefenseGame |
-| `[]` 노란색 / 파란 배경 | 방어해야 할 중앙 룬 | coreHp | DefenseGame |
-| `ee`, `>>`, `HH`, `AR`, `BM`, `SP` 빨강·자홍 계열 | 일반·고속·탱커·특수 면역 몬스터 | Pos, Hp, Speed, Kind, Cooldown | Enemy |
-| 2×2 보스 / 전용 HP 바 / 예고 표시 | 보스 상태와 공격 위험 범위 | Hp, MaxHp, Timer, Charging, Target | Enemy, BossBrain |
-| `T>` 노란색 | 화살 타워의 단일 공격 | Pos, Type, Level, Cooldown | Tower |
-| `O*` 밝은 빨강 | 폭탄 타워의 범위 공격 | Pos, Type, Level, Cooldown | Tower |
-| `F*` 청록색 | 냉기 타워의 공격 및 감속 | Pos, Type, Level, Cooldown | Tower |
-| 회색 배경의 외곽 벽 | 전투장 경계 | Width, Height | TileMap |
-| WAVE / LV / XP / GOLD / KILLS | 웨이브 및 성장 정보 표시 | wave, level, xp, gold, shownGold, kills | DefenseGame |
-| HP / CORE / ATK / DASH | 체력, 공격력 및 대시 재사용 시간 | hp, coreHp, damage, dashCd | DefenseGame |
-| PREPARE / FIGHT / WAVE CLEARED | 현재 진행 단계와 남은 시간·적 표시 | phase, prepare, spawnLeft | DefenseGame |
-| CHOOSE A RUNE | 무작위 보상 세 개 표시 | choices | DefenseGame |
-| 파티클 및 획득 골드 텍스트 | 공격·피격·처치 피드백 | Pos, Life, Glyph, Trauma, Stop | Particle, Juice |
-| Soul shards / Best wave | 영구 성장 재화 및 최고 기록 | Shards, Best, Power, Vitality, Fortification, Engineering | Progress |
+# 01 · 클래스 설계와 책임 분리
 
-### 1-3. 게임 규칙
+제작자: 성은호 · Rune Defense V3 · C# 13 / .NET 9.0 / Windows Console
 
-- **이기는 조건:** 마지막 15웨이브에서 모든 몬스터를 처치하고 플레이어와 룬이 생존하면 승리한다.
-- **지는 조건:** 플레이어 체력 또는 중앙 룬 체력이 0 이하가 되면 패배한다.
-- 초기 골드 65, 플레이어 체력 80, 룬 체력 115, 기본 공격력 23. 영구 강화에 따라 달라진다.
-- 준비 단계는 최대 8초이며 Enter로 즉시 시작한다. 준비 시 체력 8을 회복한다.
-- 15웨이브, 5구간을 유지한다. `BaseCount + ((wave - 1) % 3) × CountStep`으로 일반 및 특수 적 수를 정하고 5·10·15웨이브에는 보스를 추가한다. 총 528마리이다.
-- AR은 화살, BM은 폭탄, SP는 플레이어 공격에만 피해를 받는다. 냉기 감속은 피해 면역과 별개이다.
-- 타워 설치 비용은 25/30/35골드, 최대 10개이다. R로 2타일 이내 타워를 30 × 현재 레벨 골드에 강화(최대 5), X로 투자 비용의 절반을 반환받아 판매한다.
-- 일반 적 처치 시 2골드, 특수 적 4골드, 보스 35골드를 얻는다. 중간 웨이브 종료 시 랜덤 룬 3개 중 하나를 선택한다.
-- Q 룬 폭발은 공격력의 220%, 범위 5.5타일, 쿨타임 12초이다. 일반 적을 1.5초 감속한다.
-- 보스는 2×2 타일로 표시되고 타워 피해를 35% 감소시킨다. 광역 공격은 1.1초, 공성은 2.2초 예고하며 플레이어 공격 누적으로 예고를 중단할 수 있다. 보스 충돌·거리 판정은 중심 좌표 기준이다.
-- 게임 종료 시 영혼 조각을 획득한다. 영구 강화는 공격력 +4, 체력 +12, 룬 내구도 +15, 타워 피해 +7%씩 최대 10레벨이며 비용은 5 + 3 × 현재 레벨이다. progress.json에 저장한다.
-- Stopwatch로 총 시간과 구간 시간을 측정하고 결과 및 강화 레벨을 playlog-v3.csv에 저장한다.
+현재 저장소의 C#·JSON을 기준으로 작성했다. 정적 검토, 분리 빌드, 비대화형 로직 검사와 기존 녹화 관찰의 범위는 [검증 보고서](verification-report.md)에 구분했다.
 
-### 1-4. 장면 흐름
+## 설계 목적
 
-```text
-Title --Enter--> Game
-Title --1--> Shop --ESC--> Title
-Game: Prepare --Enter 또는 8초 경과--> Fight
-Fight --중간 웨이브 전멸--> Reward --1/2/3--> Prepare
-Fight --최종 웨이브 전멸 또는 HP 고갈--> Result
-Result --Enter (0.6초 이후)--> Game
-Game / Result --ESC--> Title
-Title --ESC--> 종료
-```
+플레이어가 직접 공격하면서 타워를 배치하는 전투를 구현했다. 게임 진행과 전투 규칙은 `DefenseGame`, 입력·출력·좌표·충돌 계산은 엔진 클래스에 둔다. `Enemy`와 `Tower`는 개별 상태를 가진 객체이며 행동 규칙의 대부분은 `DefenseGame`에서 처리한다. 공통 부모를 가진 엔티티 행동 시스템으로 설명하지 않는다.
 
----
+![주요 클래스 관계](images/class-diagram.png)
 
-## 2. 클래스 설계도
+그림은 대표 관계만 보이는 구성도다. 실선 화살표는 보유·포함 관계를 나타내며 엄밀한 UML 합성 마름모 표기는 아니다. 아래 표가 전체 타입과 책임의 기준이다.
 
-### 2-1. 클래스 다이어그램
+## 타입과 대표 멤버
 
-![클래스 설계도](images/class-diagram.png)
+|타입|종류|대표 상태·필드·속성|대표 메서드 / 책임|
+|---|---|---|---|
+|DefenseGame|sealed class|enemies, towers, spawnPlan, stageTimes, runClock, player, scene, phase, CurrentStage|Start, Prepare, Fight, Reward, Pick, End, Tick, RecordStage, CanDamage, Hurt, Spawn, UpdateBoss, DrawBoss, Build, Sell, Upgrade, Center, Draw, Overlay, Say|
+|Enemy|sealed class|Pos, Hp, MaxHp, Speed, Cooldown, Flash, Kind, SlowTime, Boss|주 생성자 / 적 상태 보관|
+|Tower|sealed class|Pos, Type, Level, Cooldown|주 생성자 / 설치한 타워 상태|
+|Particle|sealed class|Pos, Velocity, Life, MaxLife, Color, Glyph|주 생성자 / 연출 입자 상태|
+|Balance|sealed class|Waves, CoreHp, PlayerHp, PlayerSpeed, StartingGold, TowerCost, EnemyHp, EnemySpeed, AttackDamage, MaxTowers, PrepareSeconds, TowerPower, TowerLevelStep, CoreHit, ContactHit|Load / 공통 밸런스 읽기|
+|Progress|sealed class|Shards, Power, Vitality, Best, Fortification, Engineering, PathName|Load, Save / 영구 성장 저장|
+|BossBrain|sealed class|Timer, Charging, CoreAttack, Target, InterruptDamage, Name, InterruptThreshold, Radius, Damage|Begin, Cancel / 공격 예고와 재정비 상태|
+|StageSpec|sealed class|Stage, TargetSeconds, BaseCount, CountStep, SpawnInterval, HpMultiplier, SpecialEach, BossHpMultiplier|구간 설정 속성|
+|StageData|sealed class|TargetMinutes, StageSpec[] Stages|Load / 구간 데이터 검증|
+|PlayLog|static class|상태 필드 없음|Append / 결과와 구간 시간을 CSV에 추가|
+|InputState|sealed class|bindings, keys, down, pressed, released, held, handle|Bind, Update, IsDown, WasPressed, WasReleased, HeldTime, Repeat, MoveAxis|
+|Terminal|sealed class, IDisposable|current, previous, Width, Height, 입출력 핸들·기존 콘솔 상태|Resize, Clear, Put, Text, Present, Dispose, Send|
+|Cell|readonly record struct|Ch, Fg, Bg|셀의 문자·전경색·배경색 값 비교|
+|TileMap|sealed class|width, height, Width, Height|Wall / 외곽과 맵 밖을 벽으로 판단|
+|Physics|static class|상태 필드 없음|MoveAndCollide, Free / 분할 이동과 네 모서리 검사|
+|Aabb|readonly record struct|Position, Half|Overlaps / 일반 적과 플레이어의 접촉 판정|
+|Camera|sealed class|ox, oy, ShakeX, ShakeY|SnapTo, WorldToScreen, WorldToScreenFine, DrawTile|
+|Juice|sealed class|Decay, random, particles, Trauma, Stop|Burst, Float, Hit, Update, Draw, Reset, Approach|
+|Native|static class|중첩 InputRecord 구조체(Type, Down, Key)|Win32 콘솔·키 상태·타이머 API 선언|
+|TextWidth|static class|상태 필드 없음|Of / 한글 완성형 음절을 2칸으로 계산|
+|Scene|enum|Title, Shop, Game, Result|장면 구분|
+|Phase|enum|Prepare, Fight, Reward|게임 중 진행 단계|
+|DamageSource|enum|Arrow, Bomb, Frost, Player|피해 상성 구분|
+|GameAction|enum|Left, Right, Up, Down, Confirm, Cancel, Attack, Build, Upgrade, Sell, Dash, Pause, One, Two, Three, Four, Skill|키 입력과 행동 이름 분리|
 
-*그림 2. Rune Defense 주요 클래스 설계도 · Graphviz로 작성. 핵심 클래스와 대표 멤버를 표시함.*
+## 관계와 선정 이유
 
-### 2-2. 클래스 설명
+- `DefenseGame`은 Enemy/Tower 목록, Balance/Progress/StageData, TileMap/Camera/Juice를 보유한다. 입력과 출력은 `Tick(InputState, dt)`, `Draw(Terminal, resized)`의 매개변수로 받는다.
+- 보스인 Enemy에만 `BossBrain`을 연결한다. 보스 공격 상태를 일반 적 상태와 구분한다.
+- `StageData`는 5개 `StageSpec` 배열을 보유한다. `PlayLog` 호출로 결과 저장을 전투 처리에서 분리한다.
+- `Terminal`은 두 `Cell[]`을 보유하며 `IDisposable`을 구현한다. `Program.cs`의 `using`으로 콘솔 상태 복구를 관리한다.
+- `Juice`는 `List<Particle>`을 보유한다. `Physics`는 `TileMap.Wall()`을 사용한다. `Camera`는 `Terminal`로 출력하며 `TileMap` 크기로 중앙 정렬한다.
+- 입력 집계는 `InputState`, Windows API는 `Native`에 모았다. `TextWidth.Of()`는 한글 폭 계산을 제공하지만, `Terminal.Text()` 자체가 모든 유니코드 폭을 처리하는 렌더러는 아니다. 실제 게임 UI는 ASCII 중심이다.
 
-| 클래스 | 종류 | 가진 것 (필드) | 하는 것 (메서드) | 이렇게 나눈 이유 |
-| --- | --- | --- | --- | --- |
-| DefenseGame | 클래스 | enemies, towers, player, scene, phase, wave, hp, coreHp | Tick(), Draw(), Start(), Fight(), Spawn(), Hurt(), UpdateBoss(), DrawBoss(), Build(), Upgrade(), Sell(), Reward(), Pick(), RecordStage(), End() | 게임 규칙과 진행 상태를 관리하기 위해 |
-| Enemy | 클래스 | Pos, Hp, MaxHp, Speed, Kind, Cooldown, Flash, SlowTime, Boss | 생성자 | 적마다 독립적인 상태를 유지하기 위해 |
-| Tower | 클래스 | Pos, Type, Level, Cooldown | 생성자 | 타워별 종류와 강화 상태를 관리하기 위해 |
-| Balance | 클래스 | Waves, CoreHp, PlayerHp, PlayerSpeed, StartingGold, TowerCost, EnemyHp, EnemySpeed, AttackDamage (속성) | Load() | 초기 밸런스를 JSON에서 불러오기 위해 |
-| Progress | 클래스 | Shards, Power, Vitality, Best, Fortification, Engineering (속성) | Load(), Save() | 영구 성장 데이터를 전투 상태와 분리하기 위해 |
-| BossBrain | 클래스 | Timer, Charging, CoreAttack, Target, InterruptDamage | Begin(), Cancel() | 보스 공격 예고와 중단 상태 분리 |
-| StageData / StageSpec | 클래스 | Stages, TargetMinutes / BaseCount, SpawnInterval, HpMultiplier, BossHpMultiplier 등 | Load() (StageData) | 구간별 데이터와 검증 분리 |
-| PlayLog | 정적 클래스 | 없음 | Append() | 결과, 구간 시간, 영구 강화 기록 저장 |
-| InputState | 클래스 | bindings, keys, down, pressed, released, held | Bind(), Update(), IsDown(), WasPressed(), WasReleased(), HeldTime(), Repeat(), MoveAxis() | 키 입력을 행동 단위로 통합하기 위해 |
-| Terminal | 클래스 (IDisposable 구현) | current, previous, Width, Height | Resize(), Clear(), Put(), Text(), Present(), Dispose() | 콘솔 출력과 버퍼 관리를 분리하기 위해 |
-| Cell | 읽기 전용 레코드 구조체 | Ch, Fg, Bg | 생성자 및 자동 생성 동등성 비교 | 화면의 문자와 색을 한 단위로 관리하기 위해 |
-| TileMap | 클래스 | width, height (주 생성자 매개변수) | Wall() | 전투장 경계 판정을 통일하기 위해 |
-| Physics | 정적 클래스 | 없음 | MoveAndCollide(), Free() | 이동과 벽 충돌 처리를 재사용하기 위해 |
-| Aabb | 읽기 전용 레코드 구조체 | Position, Half | Overlaps() | 사각형 충돌 영역을 월드 좌표로 표현하기 위해 |
-| Camera | 클래스 | ox, oy, ShakeX, ShakeY | SnapTo(), WorldToScreen(), WorldToScreenFine(), DrawTile() | 월드 좌표와 콘솔 화면 좌표를 분리하기 위해 |
-| Juice | 클래스 | particles, random, Trauma, Stop | Burst(), Float(), Hit(), Update(), Draw(), Reset(), Approach() | 시각 효과와 히트스톱을 분리하기 위해 |
-| Particle | 클래스 | Pos, Velocity, Life, MaxLife, Color, Glyph | 생성자 | 개별 파티클 수명 및 위치를 관리하기 위해 |
-| Scene / Phase / GameAction | 열거형 | 장면 / 전투 단계 / 입력 행동의 상수 | 없음 | 상태를 문자열이나 임의 숫자 대신 명확한 이름으로 구분하기 위해 |
-| Native | 정적 클래스 | InputRecord 구조체 | ReadConsoleInput(), GetAsyncKeyState(), SetConsoleMode(), timeBeginPeriod() 등 | Windows API 호출을 모으기 위해 |
-| TextWidth | 정적 클래스 | 없음 | Of() | 한글을 두 칸으로 계산하는 문자열 폭 함수 제공 |
+## 주요 선언 근거
 
-### 2-3. 관계 설명
+- [DefenseGame.cs:92](../RuneDefense_v1/RuneDefense/DefenseGame.cs#L92)
+- [Engine.cs:23](../RuneDefense_v1/RuneDefense/Engine.cs#L23)
+- [Engine.cs:68](../RuneDefense_v1/RuneDefense/Engine.cs#L68)
+- [BossBrain.cs:4](../RuneDefense_v1/RuneDefense/BossBrain.cs#L4)
+- [StageData.cs:16](../RuneDefense_v1/RuneDefense/StageData.cs#L16)
 
-| 관계 | 종류 | 설명 |
-| --- | --- | --- |
-| DefenseGame → Enemy / Tower | 포함 | List로 전투 중 생성한 적과 타워를 보관한다. |
-| Enemy → BossBrain | 포함 | 보스인 적에만 공격 상태 객체를 둔다. |
-| DefenseGame → StageData | 포함 | 웨이브에 해당하는 StageSpec을 조회한다. |
-| StageData → StageSpec | 포함 | 다섯 구간의 설정 배열을 보유한다. |
-| DefenseGame → PlayLog | 사용 | 종료 시 CSV 기록을 호출한다. |
-| DefenseGame → Balance / Progress | 포함 | 밸런스와 영구 성장 객체를 보유한다. |
-| DefenseGame → TileMap / Camera / Juice | 포함 | 맵, 좌표 변환, 연출 객체를 보유한다. |
-| DefenseGame → InputState / Terminal | 사용 | Tick에서 입력을 받고 Draw에서 화면을 그린다. |
-| DefenseGame → Physics / Aabb | 사용 | 이동과 피격 판정에 사용한다. |
-| DefenseGame → Scene / Phase | 사용 | 게임 장면과 웨이브 단계를 구분한다. |
-| Juice → Particle | 포함 | 파티클 목록을 생성하고 수명이 끝나면 제거한다. |
-| Terminal → Cell | 포함 | 현재·이전 프레임의 화면 셀 배열을 유지한다. |
-| Terminal → IDisposable | 구현 | 종료 시 콘솔 모드 및 인코딩을 복구한다. |
-| Physics → TileMap | 사용 | 이동할 위치의 벽 여부를 확인한다. |
-| Camera → Terminal / TileMap | 사용 | 전투장을 화면 중앙에 배치하고 타일을 출력한다. |
-| InputState / Terminal → Native | 사용 | Windows 콘솔 입력 및 출력 설정 기능을 호출한다. |
+## 영구 성장의 책임 경계
 
-### 2-4. 설계 판단
+`Progress`는 Shards, Power, Vitality, Best, Fortification, Engineering을 보관하고 `Load()`와 `Save()`로 직렬화한다. `DefenseGame.Start()`가 이 값을 이번 도전의 능력치로 변환하고, `Tick()`의 상점 분기가 구매를 처리한다. `End()`는 실패에도 재화를 지급하고 저장한다. `Best`는 최고 완료 웨이브이며 최고 클리어 시간이 아니다. 시간 기록은 별도의 `PlayLog.Append()`가 담당한다. 이 분리로 도전마다 초기화되는 전투 상태와 반복 도전에서 유지되는 성장 상태를 구분했다.
 
-- **상속(또는 인터페이스)으로 묶은 것과 이유:** Terminal은 IDisposable을 구현하여 using으로 콘솔 상태를 복구하도록 했다. Enemy와 Tower는 공통 부모 클래스를 두지 않고 독립된 상태 객체로 구성했다. 적과 타워의 행동 규칙은 현재 DefenseGame에서 처리한다.
-- **값을 한곳에 모은 것과 이유:** 기본 체력, 이동 속도, 초기 골드, 웨이브 수 등은 Balance와 balance.json에 모아 코드 수정 없이 조절하도록 했다. 다만 타워별 공격력, 보상 수치 등 일부 값은 아직 DefenseGame 또는 BossBrain에 직접 작성되어 있다. 구간별 생성 및 체력 수치는 data/stages.json으로 분리했다.
-- **처음 설계에서 바꾼 것과 이유:** 초기 기획의 별도 장비 인벤토리는 현재 버전에서 제외하고 랜덤 룬 선택, 타워 강화, 영구 스탯 성장에 집중했다. v3에서 BossBrain으로 공격 예고 상태를 분리하고 StageData와 PlayLog로 데이터 및 측정을 분리했다.
 
 ---
 
-## 3. 자료구조
+# 02 · 자료구조 선정과 비용
 
-### ① `List<T>` — 적 및 타워 목록
+제작자: 성은호 · Rune Defense V3 · C# 13 / .NET 9.0 / Windows Console
 
-![자료구조 1](images/ds-1.png)
+현재 저장소의 C#·JSON을 기준으로 작성했다. 정적 검토, 분리 빌드, 비대화형 로직 검사와 기존 녹화 관찰의 범위는 [검증 보고서](verification-report.md)에 구분했다.
 
-*그림 3. 적 목록에 신규 적을 추가하고 체력이 0 이하인 적을 제거하는 과정.*
+## 전투 객체: List<T>
 
-- **담는 것:** Enemy 및 Tower 객체의 참조. 적마다 위치, 체력, 이동 속도를 보관한다.
-- **쓰는 클래스 · 메서드:** DefenseGame.Spawn(), Build(), Tick(), Start().
-- **고른 이유:** 웨이브마다 적의 수가 변하기 때문에 고정 배열보다 추가 및 제거가 편하다. 전체 적을 순회해야 하므로 List가 적합하다.
-- **주요 연산과 시간 복잡도:** 인덱스 접근 O(1), 끝에 추가 분할상환 O(1), 용량 확장 시 O(n), 전체 순회 및 RemoveAll O(n). n은 적 또는 타워 수이다.
+웨이브마다 적이 생성되고 제거되므로 `List<Enemy>`를 사용했다. 타워와 파티클도 개수가 달라지는 목록이다. 객체 참조를 연속된 목록에 두어 전체 갱신과 조건 검색을 단순하게 구성했다.
+
+![적 목록의 추가와 제거](images/ds-1.png)
+
+그림의 HP 22/0/30/40은 목록 변화를 설명하는 예시이며 실제 특정 웨이브의 측정값이 아니다.
 
 ```csharp
-// DefenseGame.cs — 실제 코드 발췌
 readonly List<Enemy> enemies=[];
 readonly List<Tower> towers=[];
-
-// Tick()에서 사망한 적 제거
+enemies.Add(enemy);
 enemies.RemoveAll(e=>e.Hp<=0);
 ```
 
-### ② Cell[] — 화면 더블 버퍼
+인덱스 접근 O(1), 끝 추가는 분할상환 O(1), 재할당 시 O(n), 전체 순회·RemoveAll·중간 Remove는 O(n)이다. 모든 List 연산이 O(1)인 것은 아니다. 적 목표 검색과 타워 타깃 선택에는 별도 순회 비용이 있으므로 게임의 전체 Tick을 단순히 O(n)이라고 하지 않는다.
 
-![자료구조 2](images/ds-2.png)
+## 화면: Cell[] 두 개
 
-*그림 4. 현재 프레임과 이전 프레임을 각각 1차원 배열에 저장하고 바뀐 행을 비교한다.*
-
-- **담는 것:** 각 콘솔 칸의 문자(Ch), 전경색(Fg), 배경색(Bg).
-- **쓰는 클래스 · 메서드:** Terminal.Resize(), Put(), Clear(), Present().
-- **고른 이유:** 화면 크기가 정해지면 모든 칸을 연속된 배열로 관리할 수 있다. 좌표를 인덱스로 변환해 직접 접근하며, 2차원 배열 대신 1차원 배열을 사용하여 행 단위 Span 비교가 편하다.
-- **주요 연산과 시간 복잡도:** 셀 접근 O(1), 전체 초기화·비교·복사 O(W×H), 두 버퍼의 공간 복잡도 O(W×H). W와 H는 화면의 열과 행 수이다.
+`Cell`은 문자·전경색·배경색을 가진 읽기 전용 레코드 구조체다. `Terminal`은 현재 화면과 이전 화면을 각각 1차원 배열에 저장한다.
 
 ```csharp
-// Engine.cs — 실제 코드 발췌
 Cell[] current=[], previous=[];
-
-public void Put(int x,int y,char c,int fg=7,int bg=0)
-{
-    if(x>=0&&x<Width&&y>=0&&y<Height)
-        current[y*Width+x]=new(c,fg,bg);
-}
+current[y*Width+x]=new(c,fg,bg);
 ```
+
+![화면 버퍼 비교](images/ds-2.png)
+
+`Present()`는 행의 `Span`을 `SequenceEqual`로 비교한다. 같은 행은 출력하지 않고 다른 행은 ANSI 커서·색 명령과 함께 문자열에 넣는다. 마지막에 UTF-8로 한 번 Write/Flush하고 현재 배열을 이전 배열에 복사한다. 배열 참조를 서로 교환하는 구현은 아니다.
+
+셀 접근 O(1), 전체 Clear/비교/복사의 최악 시간 O(W×H), 두 배열의 공간 O(W×H)이다. 출력되는 행 수를 줄이는 구조이며 FPS 개선률을 측정한 결과는 아니다.
+
+## 실제 사용 자료구조 전체 요약
+
+|자료구조|선언 위치|용도·연산|비용의 범위|
+|---|---|---|---|
+|List<Enemy>, List<Tower>|DefenseGame|전투 객체 추가·검색·삭제|추가 분할상환 O(1), 순회·삭제 O(n)|
+|List<int> spawnPlan|DefenseGame|적 종류 계획·셔플·보스 앞 삽입|셔플 O(n), 앞 삽입 O(n)|
+|List<Particle>|Juice|위치·수명 갱신, 만료 제거|파티클 p개에 O(p)|
+|Cell[] current/previous|Terminal|화면 셀과 행 비교|O(W×H) 시간·공간|
+|StageSpec[] Stages|StageData|구간 인덱스 조회|조회 O(1), 현재 길이 5|
+|double[] stageTimes|DefenseGame|5구간 실제 시간 누적|인덱스 접근 O(1)|
+|int[] choices, string[] upgrades|DefenseGame|룬 후보와 8개 효과 이름|인덱스 접근 O(1)|
+|Dictionary<GameAction,int[]> bindings|InputState|행동별 키 배열|키 조회 평균 O(1), 전체 입력 갱신은 모든 바인딩 검사|
+|Dictionary<GameAction,float> held|InputState|누른 시간 기록|조회·갱신 평균 O(1)|
+|HashSet<int> keys|InputState|눌린 키 집합|포함·추가·삭제 평균 O(1)|
+|HashSet<GameAction> down/pressed/released|InputState|현재·누름·뗌 행동 집합|포함·추가·삭제 평균 O(1)|
+|Native.InputRecord[64]|InputState.Update|콘솔 이벤트를 묶음으로 읽기|읽은 이벤트 수에 비례|
+
+Dictionary/HashSet의 평균 비용을 최악 O(1)로 일반화하지 않는다. Queue, Stack, 2차원 화면 배열은 현재 구현에 없다.
+
+## 코드 근거
+
+- [DefenseGame.cs:106](../RuneDefense_v1/RuneDefense/DefenseGame.cs#L106)
+- [Engine.cs:74](../RuneDefense_v1/RuneDefense/Engine.cs#L74)
+- [Engine.cs:25](../RuneDefense_v1/RuneDefense/Engine.cs#L25)
+- [Engine.cs:93](../RuneDefense_v1/RuneDefense/Engine.cs#L93)
+
+## 한 판 상태와 영구 상태
+
+`List<Enemy>`·`List<Tower>`와 `double[5] stageTimes`는 `Start()`에서 비우거나 초기화한다. 반면 `Progress` 객체의 네 강화 레벨과 재화는 다음 판에도 이어진다. 고정된 성장 항목은 이름 있는 int 속성으로 표현해 JSON 키와 대응시켰다. 별도 인벤토리나 시간 순위 자료구조는 없다. `stageTimes`는 3웨이브 묶음의 경과 시간이며 매 웨이브 진입 시각을 저장하는 배열이 아니다.
+
 
 ---
 
-## 4. 알고리즘
+# 03 · 이동·충돌·보스 알고리즘
 
-### ① 거리 기반 적 추적 — 중앙 룬으로 접근
+제작자: 성은호 · Rune Defense V3 · C# 13 / .NET 9.0 / Windows Console
 
-![알고리즘 1](images/algo-1.png)
+현재 저장소의 C#·JSON을 기준으로 작성했다. 정적 검토, 분리 빌드, 비대화형 로직 검사와 기존 녹화 관찰의 범위는 [검증 보고서](verification-report.md)에 구분했다.
 
-*그림 5. 적 위치에서 목표 위치를 빼서 방향 벡터를 구하고 정규화하여 이동한다.*
+## 거리 기반 일반 적 추적
 
-- **문제:** 적이 목표를 향해 일정한 속도로 움직이고 가까워지면 룬을 공격하도록 한다.
-- **단계:**
-  1. 기본 목표를 중앙 룬으로 설정한다. 고속 적(Kind 1)과 타워 면역 적(Kind 6)은 플레이어가 6타일 이내일 때 플레이어를 목표로 선택한다.
-  2. 목표 위치에서 적 위치를 빼서 방향 벡터와 거리를 구한다.
-  3. 거리가 1.1타일보다 크면 방향 벡터를 정규화한 뒤 이동 속도와 dt를 곱한다. 감속 중에는 속도에 0.55를 추가로 곱한다.
-  4. Physics.MoveAndCollide()로 벽 충돌을 처리하며 이동한다.
-  5. 룬이 목표이고 1.1타일 이내이며 공격 쿨타임이 끝났다면 룬 체력을 감소시킨다.
-- **쓰는 곳 (클래스 · 메서드):** DefenseGame.Tick(), Physics.MoveAndCollide().
-- **시간 복잡도:** 적 한 마리의 방향 계산 O(1), 이동 분할 횟수를 s라 하면 전체 적 n마리의 추적 및 벽 검사 O(n×s). 일반적인 고정 틱 이동에서는 s가 상수이므로 O(n).
-- **확인한 방법:** 소스에서 목표 선택과 정규화, 공격 거리 조건을 확인했다. v3에서는 보스가 별도 UpdateBoss()로 처리된다. 일반 적의 추적 및 감속은 v3 실행에서 재확인할 예정이다. 장애물을 우회하는 길 찾기 알고리즘은 사용하지 않는다.
+일반 적은 중앙 룬을 목표로 이동한다. Kind 1(고속)과 Kind 6(SP)은 플레이어가 6타일 미만일 때 플레이어를 선택한다. 방향 벡터를 거리로 나누어 단위 방향을 얻고, 속도와 dt를 곱한다. 거리 1.1보다 클 때만 나누므로 이 분기의 영벡터 나눗셈을 피한다.
 
 ```csharp
-// DefenseGame.cs — Tick() 실제 코드 발췌
 Vector2 target=(e.Kind==1||e.Kind==6)&&Vector2.Distance(e.Pos,player)<6?player:core;
 Vector2 d=target-e.Pos;float dist=d.Length();
 if(dist>1.1f)Physics.MoveAndCollide(map,ref e.Pos,d/dist*e.Speed*(e.SlowTime>0?.55f:1f)*dt);
 ```
 
-### ② 축 분리 충돌 처리 — 벽 통과 방지
+룬이 목표이고 거리 1.1 이내이며 쿨타임이 끝나면 룬을 공격한다. 감속 중 일반 적 속도 배율은 0.55다. A*나 장애물 우회 경로 탐색은 사용하지 않는다. 방향 계산은 적당 O(1), 분할 이동까지 포함한 n마리 추적은 O(n×s)이며 분할 횟수 s가 상수인 범위에서는 O(n)이다. 이는 추적 부분의 비용이며 전체 Tick의 비용이 아니다.
 
-![알고리즘 2](images/algo-2.png)
+![추적 흐름](images/algo-1.png)
 
-*그림 6. 이동을 작은 단계로 분할한 뒤 X축과 Y축을 각각 검사하여 벽과 충돌하는 방향의 이동만 막는다.*
+## 고정 시간 간격과 좌표
 
-- **문제:** 빠르게 이동하거나 대시하더라도 전투장 경계 밖으로 나가지 않도록 한다.
-- **단계:**
-  1. 이동 벡터의 길이를 0.45타일로 나눈 뒤 올림하여 이동 횟수를 구한다(최소 1회).
-  2. 이동량을 횟수로 나누어 작은 이동 벡터를 만든다.
-  3. X축으로 이동할 후보 위치의 네 모서리가 벽과 겹치는지 검사한다. 비어 있으면 이동한다.
-  4. 같은 방법으로 Y축 이동을 검사한다. 막힌 방향은 이동하지 않고 충돌 여부를 기록한다.
-  5. 모든 단계를 마치면 충돌 여부를 반환한다.
-- **쓰는 곳 (클래스 · 메서드):** Physics.MoveAndCollide(), Physics.Free(), TileMap.Wall(), DefenseGame.Tick().
-- **시간 복잡도:** O(s), s는 `max(1, ceil(이동 거리 / 0.45))`이다. 각 단계의 네 모서리 검사는 O(1)이다.
-- **확인한 방법:** 소스에서 X/Y축 검사와 네 모서리 벽 검사를 확인했다. 실제 게임에서는 벽 방향 이동, 대각선 이동 및 대시를 시험할 예정이다. 현재 코드는 충돌 시 후보 이동을 취소하며 벽 경계로 정확히 스냅하는 방식은 아니다.
+`Program.cs`는 `const float dt = 1f / 60`을 `Tick`에 전달한다. Stopwatch로 다음 틱 시각을 기다리며 5틱 이상 지연되면 기준 시각을 재설정한다. 지연된 모든 틱을 누적 실행하는 보정 방식은 아니다. 60Hz는 로직 스케줄링 목표이며 실제 FPS 측정값이 아니다. 포트폴리오 영상의 30fps와도 구분한다.
+
+월드 위치는 `Vector2`로 계산한다. `Camera.WorldToScreen()`은 X를 정수 타일로 바꾼 뒤 2배하여 콘솔 가로 두 칸에 대응시키고 중앙 정렬 오프셋과 흔들림을 더한다. `WorldToScreenFine()`은 X를 2배한 뒤 정수화하여 파티클에 반 타일 정밀도를 제공한다. 고정 전투장(38×19)이므로 추적 카메라 보간은 없다.
+
+## 이동 분할과 축 분리
 
 ```csharp
-// Engine.cs — MoveAndCollide() 실제 코드 발췌
-bool hit=false;
 int steps=Math.Max(1,(int)Math.Ceiling(delta.Length()/.45f));
 delta/=steps;
 for(int i=0;i<steps;i++)
@@ -249,32 +202,49 @@ for(int i=0;i<steps;i++)
     target=p+new Vector2(0,delta.Y);
     if(Free(map,target))p=target;else hit=true;
 }
-return hit;
 ```
 
-### ③ 보스 공격 상태 머신 — 예고와 중단
+작은 이동마다 X 후보를 먼저 검사한 뒤 갱신된 위치에서 Y 후보를 검사한다. `Free()`는 중심에서 ±0.401 떨어진 네 모서리의 타일이 벽인지 확인한다. 막힌 축의 후보만 취소하므로 다른 축은 이동할 수 있다. 벽 경계로 정확히 스냅하거나 완전한 연속 충돌 검사를 수행하는 방식은 아니다. 시간 O(s), 추가 공간 O(1)이다.
 
-![보스 알고리즘](images/algo-3.png)
+![축 분리 흐름](images/algo-2.png)
 
-- **문제:** 강한 보스에게 회피와 직접 공격의 기회를 제공한다.
-- **단계:** 중앙 룬으로 접근 → 룬 거리 4.5 이하이면 공성, 그 외 플레이어 거리 8 이하이면 광역 공격 예고 → 타이머 만료 시 공격. 예고 중 플레이어 피해 누적이 기준에 도달하면 취소하고 재정비한다.
-- **쓰는 곳:** DefenseGame.UpdateBoss(), Hurt(), BossBrain.Begin(), Cancel().
-- **시간 복잡도:** 보스 한 마리의 틱당 상태 판단 O(1). 공격 후보 탐색은 별도이다.
-- **확인한 방법:** 코드의 상태 전환과 누적 피해 조건 확인. 실제 회피·중단 테스트는 미실시.
+분리된 검사 프로그램으로 자유 이동, 큰 왼쪽 이동, X가 막힌 대각선 이동, 영벡터 이동을 확인했다. 실제 키 입력을 통한 벽 대시 녹화와 모든 모서리 조건의 검증은 별도다.
 
-### 한눈에 정리
+## 보스 공격 상태
 
-| 이름 | 구분 | 쓰는 곳 | 시간 복잡도 | 한 줄 이유 |
-| --- | --- | --- | --- | --- |
-| `List<T>` | 자료구조 | DefenseGame | 추가 분할상환 O(1), 제거·순회 O(n) | 적과 타워 수가 계속 변함 |
-| Cell[] | 자료구조 | Terminal | 접근 O(1), 전체 비교 O(W×H) | 화면을 버퍼로 관리 |
-| 거리 기반 적 추적 | 알고리즘 | DefenseGame.Tick() | O(n×s), 일반 이동 O(n) | 적이 목표를 향해 일정 속도로 이동 |
-| 보스 공격 상태 머신 | 알고리즘 | BossBrain / DefenseGame | O(1) | 공격 예고 및 중단 |
-| 축 분리 충돌 처리 | 알고리즘 | Physics.MoveAndCollide() | O(s) | 빠른 이동에서도 벽 통과 방지 |
+`BossBrain`은 enum 기반 전용 상태 타입 대신 `Charging`, `CoreAttack`, `Timer`, `Target`, `InterruptDamage`로 상태를 표현한다. `DefenseGame.UpdateBoss()`가 상태를 갱신하고 `Hurt()`가 플레이어 누적 피해로 중단한다.
 
----
+|단계|조건과 처리|
+|---|---|
+|접근·재정비|초기 Timer 2초. 룬까지 거리 2.2보다 크면 정규화 이동 후 Vector2.Clamp로 위치 제한|
+|공성 예고|Timer가 끝나고 룬까지 거리 ≤4.5이면 룬을 목표로 2.2초 예고|
+|광역 예고|공성 조건이 아니고 플레이어 거리 ≤8이면 당시 플레이어 위치를 저장하고 1.1초 예고|
+|공격|예고 종료 시 공성은 룬에 피해, 광역은 저장된 목표 반경과 플레이어 무적 여부를 검사|
+|중단|예고 중 Player 계열 누적 피해가 5/10/15W 기준 45/75/110에 도달하면 Cancel|
+|재정비 복귀|Cancel은 Charging=false, 누적 피해=0, Timer=3초(15W는 2.1초)로 설정|
 
-## 5. AI 사용 기록
+![보스 상태 흐름](images/algo-3.png)
+
+공성과 광역 예고 모두 SPACE와 Q의 Player 피해로 중단할 수 있다. 일반 타워 피해는 보스에게 0.65배 적용된다. 보스는 일반 적 루프에서 별도 분기 후 continue하므로 일반 적의 `Aabb` 몸체 접촉 피해 처리를 받지 않는다. 2×2 타일 표시는 시각 표현이며 몸체 충돌 영역 확대의 근거로 사용하지 않는다.
+
+보스 한 마리의 상태 판단은 O(1)이다. 전체 공격 대상 검색 비용은 별도이며 이 수치에 포함하지 않는다. 녹화 05:57 부근 광역 예고, 06:00 부근 피격, 06:02 부근 중단 메시지를 확인했다.
+
+## 코드 근거
+
+- [DefenseGame.cs:248](../RuneDefense_v1/RuneDefense/DefenseGame.cs#L248)
+- [Engine.cs:124](../RuneDefense_v1/RuneDefense/Engine.cs#L124)
+- [DefenseGame.cs:307](../RuneDefense_v1/RuneDefense/DefenseGame.cs#L307)
+- [BossBrain.cs:16](../RuneDefense_v1/RuneDefense/BossBrain.cs#L16)
+- [Program.cs:9](../RuneDefense_v1/RuneDefense/Program.cs#L9)
+
+## 영구 강화와 전투 효율 계산
+
+`Start()`의 시작 공격력은 `b.AttackDamage + progress.Power * 4`, 타워 성장 배율은 `1 + progress.Engineering * .07f`다. 현재 JSON 기준 무강화 공격력 23은 Power 10에서 63이 된다. 이는 코드 계산값이며 처치 시간의 실측 개선률이 아니다.
+
+타워 피해는 `(종류별 13/21/8) × (1 + b.TowerLevelStep × (Level−1)) × towerBoost × b.TowerPower`다. 현재 JSON은 TowerLevelStep=0.25, TowerPower=0.82이며 Engineer 10의 시작 towerBoost는 1.70이다. 전투 중 룬 선택은 이 배율에 추가로 1.15를 곱할 수 있다. 보스에는 타워 피해 0.65배가 적용된다. 높은 피해는 처치 효율을 높이는 방향이지만 실제 시간은 생성 간격·상성·보스 대응·조작에 함께 영향을 받는다. 초기 생존 시간의 증가와 성장 후 같은 지점까지의 시간 단축을 구분한다.
+
+
+## AI 사용 기록 — 기존 기록 보존
 
 | 단계 | AI에게 맡긴 일 | 직접 확인 · 고친 것 |
 | --- | --- | --- |
@@ -282,9 +252,4 @@ return hit;
 | 구현 | C# 프로젝트, 엔진, 전투, 밸런스 JSON 생성 | 기존 버전 플레이 6:45, 8:56 실측 보고. v3는 미검증 |
 | 설계 문서 | 실제 소스 기반 클래스 설명, 자료구조, 알고리즘 및 그림 작성 | AI가 코드와 문서를 대조함. 제작자는 제출 전 실제 실행과 저장소 주소 확인 필요 |
 
-## 6. 참고 자료
-
-- ConsoleEngine.md — 제작자가 제공한 콘솔 게임 개발 계약서 v1.0.
-- RuneDefense_v3_net9.zip — AI가 생성한 프로젝트의 DefenseGame.cs, Engine.cs, Program.cs, balance.json 및 README.md.
-- 1-project-design.md — 개인 프로젝트 설계 문서 과제 양식.
-- 그림 1~6 및 보스 알고리즘 그림은 위 소스코드를 기준으로 재구성한 자체 제작 설명 이미지이며 외부 이미지를 사용하지 않았다.
+위 표는 당시 작업 기록이다. 이번 소스 대조·분리 빌드·녹화 관찰 결과는 verification-report.md에 별도 기록했다.
