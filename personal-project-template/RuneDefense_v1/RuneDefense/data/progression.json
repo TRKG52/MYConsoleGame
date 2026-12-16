@@ -1,6 +1,8 @@
 {
     "Currency": "Shards",
-    "MaxRank": 10,
+    "MaxRank": null,
+    "MaxTowers": 30,
+    "MaxBuildDiscount": 0.5,
     "CostBase": 5,
     "CostPerCurrentRank": 3,
     "RunReward": {
@@ -30,6 +32,30 @@
             "Id": "Engineering",
             "Effect": "AddTowerDamageMultiplier",
             "PerRank": 0.07
+        },
+        {
+            "Id": "StartingCapital",
+            "Effect": "AddStartingGold",
+            "PerRank": 20,
+            "MaxRank": null
+        },
+        {
+            "Id": "BuildingPermits",
+            "Effect": "AddMaxTowers",
+            "PerRank": 1,
+            "MaxRank": 20
+        },
+        {
+            "Id": "GoldGain",
+            "Effect": "AddGoldGainMultiplier",
+            "PerRank": 0.05,
+            "MaxRank": null
+        },
+        {
+            "Id": "ConstructionDiscount",
+            "Effect": "ReduceBuildCost",
+            "PerRank": 0.05,
+            "MaxRank": 10
         }
     ]
 }

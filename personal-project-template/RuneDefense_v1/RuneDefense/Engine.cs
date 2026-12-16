@@ -19,7 +19,7 @@ static class Native
         [FieldOffset(10)] public ushort Key;
     }
 }
-enum GameAction { Left, Right, Up, Down, Confirm, Cancel, Attack, Build, Upgrade, Sell, Dash, Pause, One, Two, Three, Four, Skill }
+enum GameAction { Left, Right, Up, Down, Confirm, Cancel, Attack, Build, Upgrade, Sell, Dash, Pause, One, Two, Three, Four, Skill, Five, Six, Seven, Eight }
 sealed class InputState
 {
     readonly Dictionary<GameAction,int[]> bindings = new();
@@ -33,6 +33,8 @@ sealed class InputState
         Bind(GameAction.Confirm,13); Bind(GameAction.Cancel,27); Bind(GameAction.Attack,32); Bind(GameAction.Build,69);
         Bind(GameAction.Upgrade,82); Bind(GameAction.Sell,88); Bind(GameAction.Dash,16); Bind(GameAction.Pause,80);
         Bind(GameAction.One,49); Bind(GameAction.Two,50); Bind(GameAction.Three,51); Bind(GameAction.Four,52); Bind(GameAction.Skill,81);
+        Bind(GameAction.Five, 53); Bind(GameAction.Six, 54);
+        Bind(GameAction.Seven, 55); Bind(GameAction.Eight, 56);
     }
     public void Bind(GameAction a, params int[] k) => bindings[a]=k;
     public void Update(float dt)
@@ -139,5 +141,12 @@ sealed class Camera
     public void SnapTo(TileMap m,Terminal t) { ox=(t.Width-m.Width*2)/2;oy=3+(t.Height-7-m.Height)/2; }
     public (int X,int Y) WorldToScreen(Vector2 p)=>(ox+(int)p.X*2+ShakeX,oy+(int)p.Y+ShakeY);
     public (int X,int Y) WorldToScreenFine(Vector2 p)=>(ox+(int)(p.X*2)+ShakeX,oy+(int)p.Y+ShakeY);
+    public void DrawPoint(Terminal terminal, Vector2 position, string glyph, int color)
+    {
+        var (x, y) = WorldToScreenFine(position);
+        if (y >= 3 && y < terminal.Height - 4)
+            terminal.Text(x, y, glyph, color);
+    }
+
     public void DrawTile(Terminal t,Vector2 p,string glyph,int fg,int bg=0) { var (x,y)=WorldToScreen(p);if(y>=3&&y<t.Height-4)t.Text(x,y,glyph,fg,bg); }
 }

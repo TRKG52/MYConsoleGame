@@ -1,5 +1,16 @@
 {
     "TotalWaves": 15,
+    "OrdinaryCountMultipliers": [1, 1, 1, 1, 1.5, 1.5, 1.5, 1.5, 1.5, 2, 2, 2, 2, 2, 2],
+    "AdditionalEnemyHpMultiplier": 0.35,
+    "AdditionalEnemyGold": 1,
+    "EliteEnemies": {
+        "FromWave": 6,
+        "Chance": 0.05,
+        "HpMultiplier": 2.5,
+        "AttackMultiplier": 1.3,
+        "GoldMultiplier": 3,
+        "MaxAlive": 3
+    },
     "WavesPerStage": 3,
     "PrepareSeconds": 8,
     "PrepareHeal": 8,

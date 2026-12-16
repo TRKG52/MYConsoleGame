@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 if (!OperatingSystem.IsWindows()) { Console.WriteLine("Windows required."); return; }
 using var terminal = new Terminal();
 var input = new InputState();
-var game = new DefenseGame();
+var game = new DefenseGame(terminal.Width, terminal.Height);
 var clock = Stopwatch.StartNew();
 const float dt = 1f / 60;
 double next = clock.Elapsed.TotalSeconds;
@@ -17,7 +17,7 @@ try
     {
         input.Update(dt);
         bool resized = terminal.Resize();
-        if (terminal.Width >= 80 && terminal.Height >= 28)
+        if (terminal.Width >= game.RequiredWidth && terminal.Height >= game.RequiredHeight)
         {
             game.Tick(input, dt);
             game.Draw(terminal, resized);
@@ -25,7 +25,7 @@ try
         else
         {
             terminal.Clear();
-            terminal.Text(0, 0, "Resize window to 81 x 28 or larger", 15);
+            terminal.Text(0, 0, $"Resize window to {game.RequiredWidth + 1} x {game.RequiredHeight} or larger", 15);
         }
         terminal.Present();
         next += 1.0 / 60;

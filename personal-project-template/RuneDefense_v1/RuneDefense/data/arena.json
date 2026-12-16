@@ -1,9 +1,9 @@
 {
-    "WidthTiles": 38,
-    "HeightTiles": 19,
+    "WidthTiles": 44,
+    "HeightTiles": 22,
     "CorePosition": [
-        19.5,
-        9.5
+        22.5,
+        11.5
     ],
     "CoreHp": 115,
     "BossSpawnClampMin": [
@@ -11,32 +11,32 @@
         2.5
     ],
     "BossSpawnClampMax": [
-        35.5,
-        16.5
+        41.5,
+        19.5
     ],
     "SpawnEdges": [
         {
             "X": 1.5,
             "RandomYIntegerMin": 2,
-            "RandomYIntegerMaxExclusive": 17,
+            "RandomYIntegerMaxExclusive": 20,
             "Offset": 0.5
         },
         {
-            "X": 36.5,
+            "X": 42.5,
             "RandomYIntegerMin": 2,
-            "RandomYIntegerMaxExclusive": 17,
+            "RandomYIntegerMaxExclusive": 20,
             "Offset": 0.5
         },
         {
             "Y": 1.5,
             "RandomXIntegerMin": 2,
-            "RandomXIntegerMaxExclusive": 36,
+            "RandomXIntegerMaxExclusive": 42,
             "Offset": 0.5
         },
         {
-            "Y": 17.5,
+            "Y": 20.5,
             "RandomXIntegerMin": 2,
-            "RandomXIntegerMaxExclusive": 36,
+            "RandomXIntegerMaxExclusive": 42,
             "Offset": 0.5
         }
     ]

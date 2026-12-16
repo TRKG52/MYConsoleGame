@@ -4,6 +4,23 @@
     "WaveClearGoldPerWave": 2,
     "WaveClearLevelGain": 1,
     "ChoiceCount": 3,
+    "CombinationDamageBonus": 0.5,
+    "ArrowEvolution": {
+        "RequiredSelections": 3,
+        "MaxTargets": 3,
+        "AdditionalDamageMultiplier": 0.6
+    },
+    "BombEvolution": {
+        "RequiredSelections": 3,
+        "BurnSeconds": 3,
+        "DamagePerSecondMultiplier": 0.2,
+        "TickSeconds": 0.5
+    },
+    "FrostEvolution": {
+        "RequiredSelections": 3,
+        "FreezeChance": 0.2,
+        "FreezeSeconds": 1
+    },
     "Runes": [
         {
             "Id": 0,
@@ -53,6 +70,42 @@
             "Name": "Heal",
             "Effect": "HealPlayer",
             "Value": 50
+        },
+        {
+            "Id": 8,
+            "Name": "Arrow damage +15%",
+            "Effect": "MultiplyArrowDamage",
+            "Value": 1.15
+        },
+        {
+            "Id": 9,
+            "Name": "Arrow attack speed +15%",
+            "Effect": "MultiplyArrowAttackSpeed",
+            "Value": 1.15
+        },
+        {
+            "Id": 10,
+            "Name": "Bomb damage +15%",
+            "Effect": "MultiplyBombDamage",
+            "Value": 1.15
+        },
+        {
+            "Id": 11,
+            "Name": "Bomb blast radius +15%",
+            "Effect": "MultiplyBombRadius",
+            "Value": 1.15
+        },
+        {
+            "Id": 12,
+            "Name": "Frost damage +15%",
+            "Effect": "MultiplyFrostDamage",
+            "Value": 1.15
+        },
+        {
+            "Id": 13,
+            "Name": "Frost slow duration +15%",
+            "Effect": "MultiplyFrostSlowDuration",
+            "Value": 1.15
         }
     ]
 }
